@@ -1,0 +1,12 @@
+{
+  "name": "gestor-tareas-api",
+  "version": "1.0.0",
+  "description": "API REST para gestionar tareas con Node.js, Express y PostgreSQL",
+  "license": "ISC",
+  "author": "Luciano Palacio",
+  "type": "commonjs",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  }
+}
