@@ -1,3 +1,5 @@
+require('dotenv').config();
+
 const express = require('express');
 const pool = require('./db');
 
@@ -23,6 +25,36 @@ app.get('/tareas', async (req, res) => {
 
         res.status(500).json({
             mensaje: 'Error al obtener las tareas'
+        });
+    }
+});
+
+app.get('/tareas/:id', async (req, res) => {
+    try {
+        const id = Number(req.params.id)
+
+        if(!Number.isInteger(id) || id <= 0)
+            return res.status(400).json({
+                mensaje: 'El ID debe ser un número entero positivo'
+            });
+   
+        const resultado = await pool.query(
+            'SELECT * FROM tareas WHERE id = $1', [id]
+        )
+
+        if (resultado.rows.length === 0) {
+            return res.status(404).json({
+                mensaje: 'No se encontró la tarea'
+            });
+        }
+
+        return res.json(resultado.rows[0]);
+
+    } catch (error) {
+        console.error('Error al obtener la tarea:', error.message);
+
+        return res.status(500).json({
+            mensaje: 'Error al obtener la tarea'
         });
     }
 });
