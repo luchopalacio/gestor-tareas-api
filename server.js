@@ -1,13 +1,18 @@
 const express = require('express');
 
 const app = express();
+const PORT = process.env.PORT || 3000;
 
-// Ruta principal
+app.use(express.json());
+
 app.get('/', (req, res) => {
-    res.send('¡Mi API REST está funcionando!');
+    res.json({ mensaje: 'API de gestor de tareas funcionando', estado: 'ok' });
 });
 
-// Iniciar servidor
-app.listen(3000, () => {
-    console.log('Servidor escuchando en http://localhost:3000');
+app.listen(PORT, (error) => {
+    if (error) {
+        console.error('No se pudo iniciar el servidor:', error.message);
+        process.exit(1);
+    }
+    console.log(`Servidor escuchando en http://localhost:${PORT}`);
 });
