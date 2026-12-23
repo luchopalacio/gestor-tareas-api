@@ -326,6 +326,7 @@ gestor-tareas-api/
 - Paginación y filtros.
 - Documentación de la API con Swagger.
 - Despliegue online.
+- Refactor de código para eliminar repetición de lógica.
 
 ## Autor
 
