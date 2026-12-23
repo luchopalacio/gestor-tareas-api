@@ -8,7 +8,7 @@ const esObjetoPlano = (valor) =>
 const tieneCaracterNulo = (texto) => texto.includes('\u0000');
 
 function validarId(valor) {
-    // Los parámetros de la URL llegan siempre como texto
+    // Los parametros de la url llegan siempre como texto
     if (typeof valor !== 'string' || !/^\d+$/.test(valor)) {
         return { error: 'El ID debe ser un número entero positivo.' };
     }
@@ -89,7 +89,7 @@ function validarNuevaTarea(body) {
 }
 
 // Lista fija de campos que se pueden modificar: sus nombres son los
-// únicos que pueden terminar en el SET del UPDATE.
+// unicos que pueden terminar en el SET del UPDATE.
 const CAMPOS_MODIFICABLES = {
     titulo: validarTitulo,
     descripcion: validarDescripcion,
