@@ -136,6 +136,34 @@ app.patch('/tareas/:id', async (req, res) => {
     }
 });
 
+app.delete('/tareas/:id', async (req, res) => {
+    try {
+        const idValidado = validarId(req.params.id);
+        if (idValidado.error) {
+            return res.status(400).json({ mensaje: idValidado.error });
+        }
+
+        const resultado = await pool.query(
+            'DELETE FROM tareas WHERE id = $1 RETURNING *',
+            [idValidado.valor]
+        );
+
+        if (resultado.rows.length === 0) {
+            return res.status(404).json({ mensaje: 'No se encontró la tarea' });
+        }
+
+        return res.json(resultado.rows[0]);
+
+    } catch (error) {
+        console.error('Error al eliminar la tarea:', error);
+
+        return res.status(500).json({
+            mensaje: 'Error al eliminar la tarea'
+        });
+    }
+});
+
+
 app.listen(PORT, (error) => {
     if (error) {
         console.error('No se pudo iniciar el servidor:', error.message);
