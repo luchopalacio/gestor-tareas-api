@@ -7,14 +7,14 @@ API REST para gestionar tareas, desarrollada con Node.js, Express y PostgreSQL. 
 - **Node.js:** entorno de ejecución de JavaScript.
 - **Express 5:** framework para construir la API REST.
 - **PostgreSQL:** sistema de gestión de bases de datos relacional.
-- **node-postgres (`pg`):** conexión y consultas a PostgreSQL.
+- **node-postgres (pg):** conexión y consultas a PostgreSQL.
 - **dotenv:** gestión de variables de entorno.
 
 ## Requisitos previos
 
 - Node.js 18 o superior.
 - npm.
-- PostgreSQL.
+- PostgreSQL 10 o superior.
 
 ## Instalación y configuración
 
@@ -33,11 +33,15 @@ npm install
 
 ### 3. Crear la base de datos
 
-Desde PostgreSQL, crear una base de datos llamada `gestor_tareas`.
+Con psql, DBeaver, pgAdmin o cualquier cliente de PostgreSQL, ejecutar:
+
+```sql
+CREATE DATABASE gestor_tareas;
+```
 
 ### 4. Crear la tabla
 
-Ejecutar el siguiente SQL dentro de la base de datos:
+Conectarse a la base `gestor_tareas` y ejecutar:
 
 ```sql
 CREATE TABLE tareas (
@@ -49,7 +53,7 @@ CREATE TABLE tareas (
 );
 ```
 
-La tabla tiene la siguiente estructura:
+Estructura de la tabla:
 
 | Columna | Tipo | Descripción |
 |---|---|---|
@@ -61,9 +65,18 @@ La tabla tiene la siguiente estructura:
 
 ### 5. Configurar las variables de entorno
 
-Copiar `.env.example` como `.env` y completar los datos correspondientes a la configuración local de PostgreSQL.
+Copiar `.env.example` como `.env` y completar los datos de la configuración local de PostgreSQL.
 
-El archivo `.env` contiene información de configuración y credenciales, por lo que no debe subirse al repositorio.
+| Variable | Descripción |
+|---|---|
+| `DB_HOST` | Servidor de PostgreSQL (por ejemplo, `localhost`). |
+| `DB_PORT` | Puerto de PostgreSQL (por defecto, `5432`). |
+| `DB_NAME` | Nombre de la base de datos (`gestor_tareas`). |
+| `DB_USER` | Usuario de PostgreSQL. |
+| `DB_PASSWORD` | Contraseña del usuario. |
+| `PORT` | Puerto de la API. Opcional; por defecto, `3000`. |
+
+El archivo `.env` contiene credenciales, por lo que no debe subirse al repositorio.
 
 ### 6. Iniciar el servidor
 
@@ -71,19 +84,17 @@ El archivo `.env` contiene información de configuración y credenciales, por lo
 npm run dev
 ```
 
-Por defecto, la API estará disponible en:
-
-`http://localhost:3000`
+Por defecto, la API estará disponible en `http://localhost:3000`.
 
 ## Endpoints
 
-Todos los endpoints trabajan con recursos de tipo `tarea`.
+Todos los endpoints trabajan con recursos de tipo tarea.
 
-### GET `/tareas`
+### GET /tareas
 
 Obtiene todas las tareas, ordenadas por identificador.
 
-**Respuesta exitosa: `200 OK`**
+**Respuesta exitosa:** `200 OK`
 
 ```json
 [
@@ -105,15 +116,16 @@ Obtiene todas las tareas, ordenadas por identificador.
 ```
 
 **Errores posibles:**
+
 - `500 Internal Server Error`: error interno del servidor o de la base de datos.
 
-### GET `/tareas/:id`
+### GET /tareas/:id
 
 Obtiene una tarea por su identificador.
 
 **Ejemplo:** `GET /tareas/1`
 
-**Respuesta exitosa: `200 OK`**
+**Respuesta exitosa:** `200 OK`
 
 ```json
 {
@@ -126,11 +138,12 @@ Obtiene una tarea por su identificador.
 ```
 
 **Errores posibles:**
+
 - `400 Bad Request`: identificador inválido.
 - `404 Not Found`: no existe una tarea con ese identificador.
 - `500 Internal Server Error`: error interno del servidor o de la base de datos.
 
-### POST `/tareas`
+### POST /tareas
 
 Crea una nueva tarea.
 
@@ -145,7 +158,7 @@ Crea una nueva tarea.
 
 El campo `titulo` es obligatorio. `descripcion` es opcional y puede ser `null`.
 
-**Respuesta exitosa: `201 Created`**
+**Respuesta exitosa:** `201 Created`
 
 ```json
 {
@@ -158,10 +171,11 @@ El campo `titulo` es obligatorio. `descripcion` es opcional y puede ser `null`.
 ```
 
 **Errores posibles:**
+
 - `400 Bad Request`: cuerpo inválido o datos que no cumplen las validaciones.
 - `500 Internal Server Error`: error interno del servidor o de la base de datos.
 
-### PATCH `/tareas/:id`
+### PATCH /tareas/:id
 
 Modifica parcialmente una tarea. Solo es necesario enviar los campos que se desean modificar.
 
@@ -193,7 +207,7 @@ También se pueden modificar varios campos en una misma solicitud:
 - Los campos que no estén en la lista de campos modificables se ignoran sin devolver un error.
 - Los valores enviados deben cumplir las validaciones correspondientes.
 
-**Respuesta exitosa: `200 OK`**
+**Respuesta exitosa:** `200 OK`
 
 ```json
 {
@@ -206,19 +220,18 @@ También se pueden modificar varios campos en una misma solicitud:
 ```
 
 **Errores posibles:**
-- `400 Bad Request`: identificador inválido, cuerpo incorrecto o campos modificables con valores inválidos.
+
+- `400 Bad Request`: identificador inválido, cuerpo incorrecto o campos con valores inválidos.
 - `404 Not Found`: no existe una tarea con ese identificador.
 - `500 Internal Server Error`: error interno del servidor o de la base de datos.
 
-### DELETE `/tareas/:id`
+### DELETE /tareas/:id
 
-Elimina una tarea por su identificador.
+Elimina una tarea por su identificador y devuelve la tarea eliminada.
 
 **Ejemplo:** `DELETE /tareas/1`
 
-**Respuesta exitosa: `200 OK`**
-
-Devuelve la tarea eliminada:
+**Respuesta exitosa:** `200 OK`
 
 ```json
 {
@@ -231,6 +244,7 @@ Devuelve la tarea eliminada:
 ```
 
 **Errores posibles:**
+
 - `400 Bad Request`: identificador inválido.
 - `404 Not Found`: no existe una tarea con ese identificador.
 - `500 Internal Server Error`: error interno del servidor o de la base de datos.
@@ -245,9 +259,9 @@ Devuelve la tarea eliminada:
 | `404` | Not Found. Recurso no encontrado. |
 | `500` | Internal Server Error. Error interno del servidor. |
 
-### Formato de las respuestas de error
+## Formato de los errores
 
-Las respuestas de error utilizan un objeto JSON con la propiedad `mensaje`.
+Los errores generados por los endpoints (validaciones, tareas inexistentes y fallos internos) responden con un objeto JSON con la propiedad `mensaje`:
 
 ```json
 {
@@ -257,9 +271,9 @@ Las respuestas de error utilizan un objeto JSON con la propiedad `mensaje`.
 
 ## Validaciones
 
-La API realiza validaciones antes de ejecutar las consultas a la base de datos:
+La API valida los datos antes de ejecutar las consultas a la base de datos:
 
-- **ID:** debe ser un número entero positivo dentro del rango admitido por PostgreSQL `INTEGER`.
+- **ID:** debe ser un número entero positivo dentro del rango del tipo `INTEGER` de PostgreSQL.
 - **Título:** es obligatorio, debe ser texto no vacío y no puede superar los 150 caracteres.
 - **Descripción:** debe ser texto o `null`. Los textos vacíos se normalizan a `null`.
 - **Completada:** debe ser un valor booleano (`true` o `false`).
@@ -267,22 +281,28 @@ La API realiza validaciones antes de ejecutar las consultas a la base de datos:
 
 Los títulos y las descripciones se recortan para eliminar espacios al principio y al final.
 
+Todas las consultas utilizan parámetros (`$1`, `$2`, ...) para evitar inyecciones SQL.
+
 ## Probar rápidamente con curl
 
 Con el servidor iniciado, se pueden probar los endpoints desde una terminal.
 
-**Crear una tarea:**
+**Bash (Linux, macOS, Git Bash):**
 
 ```bash
 curl -X POST http://localhost:3000/tareas \
   -H "Content-Type: application/json" \
   -d '{"titulo":"Probar con curl","descripcion":"Primera prueba"}'
+
+curl http://localhost:3000/tareas
 ```
 
-**Consultar todas las tareas:**
+**PowerShell (Windows):**
 
-```bash
-curl http://localhost:3000/tareas
+```powershell
+curl.exe -X POST http://localhost:3000/tareas -H "Content-Type: application/json" -d "{\"titulo\":\"Probar con curl\",\"descripcion\":\"Primera prueba\"}"
+
+curl.exe http://localhost:3000/tareas
 ```
 
 ## Estructura del proyecto
@@ -301,9 +321,11 @@ gestor-tareas-api/
 
 ## Próximas mejoras
 
-- Incorporar pruebas automatizadas.
-- Agregar paginación y filtros.
-- Documentar la API con Swagger.
+- Manejo global de errores, para que el JSON mal formado y las rutas inexistentes también respondan en JSON.
+- Pruebas automatizadas.
+- Paginación y filtros.
+- Documentación de la API con Swagger.
+- Despliegue online.
 
 ## Autor
 
