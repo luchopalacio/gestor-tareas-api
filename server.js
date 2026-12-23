@@ -1,10 +1,14 @@
 require('dotenv').config();
 
 const express = require('express');
+
 const pool = require('./db');
 
 const app = express();
+
 const PORT = process.env.PORT || 3000;
+
+const { validarId, validarNuevaTarea, validarCambiosTarea } = require('./validators/tareaValidator');
 
 app.use(express.json());
 
@@ -31,16 +35,15 @@ app.get('/tareas', async (req, res) => {
 
 app.get('/tareas/:id', async (req, res) => {
     try {
-        const id = Number(req.params.id)
+        const idValidado = validarId(req.params.id);
+        if (idValidado.error) {
+            return res.status(400).json({ mensaje: idValidado.error });
+        }
 
-        if(!Number.isInteger(id) || id <= 0)
-            return res.status(400).json({
-                mensaje: 'El ID debe ser un número entero positivo'
-            });
-   
         const resultado = await pool.query(
-            'SELECT * FROM tareas WHERE id = $1', [id]
-        )
+            'SELECT * FROM tareas WHERE id = $1',
+            [idValidado.valor]
+        );
 
         if (resultado.rows.length === 0) {
             return res.status(404).json({
@@ -61,39 +64,16 @@ app.get('/tareas/:id', async (req, res) => {
 
 app.post('/tareas', async (req, res) => {
     try {
-        if (!req.body || typeof req.body !== 'object' || Array.isArray(req.body)) {
-            return res.status(400).json({
-                mensaje: 'El cuerpo debe ser válido.'
-            });
+        const datos = validarNuevaTarea(req.body);
+        if (datos.error) {
+            return res.status(400).json({ mensaje: datos.error });
         }
 
-        const titulo = req.body.titulo;
-
-        if (typeof titulo !== 'string') {
-            return res.status(400).json({
-                mensaje: 'El título debe ser una cadena de texto.'
-            });
-        }
-
-        const tituloLimpio = titulo.trim();
-
-        if (tituloLimpio.length === 0 || tituloLimpio.length > 150) {
-            return res.status(400).json({
-                mensaje: 'El título no puede estar vacío ni superar los 150 caracteres.'
-            });
-        }
-
-        const descripcion = req.body.descripcion ?? null;
-
-        if (typeof descripcion !== 'string' && descripcion !== null) {
-            return res.status(400).json({
-                mensaje: 'La descripción debe ser una cadena de texto o null.'
-            });
-        }
+        const { titulo, descripcion } = datos.valor;
 
         const resultado = await pool.query(
-            'INSERT INTO tareas(titulo, descripcion) VALUES($1, $2) RETURNING *',
-            [tituloLimpio, descripcion]
+            'INSERT INTO tareas (titulo, descripcion) VALUES ($1, $2) RETURNING *',
+            [titulo, descripcion]
         );
 
         return res.status(201).json(resultado.rows[0]);
@@ -103,6 +83,55 @@ app.post('/tareas', async (req, res) => {
 
         return res.status(500).json({
             mensaje: 'Error al crear la tarea'
+        });
+    }
+});
+
+app.patch('/tareas/:id', async (req, res) => {
+    try {
+        const idValidado = validarId(req.params.id);
+        if (idValidado.error) {
+            return res.status(400).json({ mensaje: idValidado.error });
+        }
+
+        const datos = validarCambiosTarea(req.body);
+        if (datos.error) {
+            return res.status(400).json({ mensaje: datos.error });
+        }
+
+        // Es seguro interpolar el nombre de la columna en el SQL porque las claves de
+        // datos.valor salen de la lista fija del validador, nunca del cliente.
+        // Los valores, en cambio, siempre viajan como parametros ($1, $2...).
+        const campos = [];
+        const valores = [];
+
+        for (const [campo, valor] of Object.entries(datos.valor)) {
+            valores.push(valor);
+            campos.push(`${campo} = $${valores.length}`);
+        }
+
+        valores.push(idValidado.valor);
+
+        const sql = `
+            UPDATE tareas
+            SET ${campos.join(', ')}
+            WHERE id = $${valores.length}
+            RETURNING *
+        `;
+
+        const resultado = await pool.query(sql, valores);
+
+        if (resultado.rows.length === 0) {
+            return res.status(404).json({ mensaje: 'No se encontró la tarea' });
+        }
+
+        return res.json(resultado.rows[0]);
+
+    } catch (error) {
+        console.error('Error al modificar la tarea:', error);
+
+        return res.status(500).json({
+            mensaje: 'Error al modificar la tarea'
         });
     }
 });
